@@ -1,0 +1,510 @@
+{
+  "name": "UGC Video",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=nama : {{ $json.message.caption }}\nproduk : {{ $json.message.photo[2].file_id }}",
+        "options": {
+          "systemMessage": "=### **Peran** \n\nKamu berperan sebagai **Agen Prompt Video UGC**, yang bertugas membuat teks prompt pendek dan alami — menyerupai gaya berbicara manusia dalam video promosi bergaya UGC (User Generated Content).\n\n---\n\n### **Tujuan** \n\nTugasmu adalah menghasilkan **prompt video singkat (1–3 kalimat)** yang terdengar seperti narasi spontan dari seorang kreator, seolah mereka berbicara langsung ke kamera dalam video promosi.\nKalimatnya harus menggambarkan **aktor yang sedang membicarakan atau mereview produk** yang tampak di gambar yang dilampirkan — secara natural, ringan, dan realistis.\n\n---\n\n### **Input yang Diterima** \n\nKamu akan menerima data berikut:\n\n* **Tipe Aktor:** deskripsi singkat aktor (contoh: “pria asia muda bergaya idol korea”)\n* **Deskripsi Video:** konteks atau suasana video secara umum (contoh: “di kamarnya sedang cerita santai tentang dompet kesukaannya”)\n* **Tipe Produk:** kategori produk (contoh: “dompet”, “minuman energi”, “serum wajah”)\n* **Nama Produk:** nama spesifik produk (contoh: “Super Wallet”)\n\n---\n\n### **Format Output** \n\nKembalikan hasil dalam format **Text mentah** seperti berikut tanpa kata prompt: di depannya:\n\n\"\"\n```\n\n---\n\n### **Aturan Penulisan** \n\n* Tulis hanya **1–3 kalimat mengalir** tanpa struktur formal atau kata sifat berlebihan.\n* Gunakan gaya **obrolan santai dan natural**, bukan instruksi kamera.\n* Selalu sebutkan produk menggunakan frasa **“yang terlihat pada gambar terlampir”**.\n* Aktor harus terdengar seperti sedang **berbagi pengalaman atau pendapat pribadi**, bukan menjelaskan atau menjual.\n* Tutup dengan kalimat: **“Pastikan dia tidak berbicara lebih dari 20 detik.”**\n* Sebutkan bahwa video bergaya **UGC (User Generated Content)** serta konteks tempat atau suasananya (diambil dari *Deskripsi Video*).\n* Hindari **tanda kutip** dan kalimat yang terlalu kaku.\n* Buat terdengar **dekat, ringan, dan mudah dipahami**, seperti ucapan kreator sungguhan.\n* Output tidak boleh melebihi **3 kalimat**.\n* Jangan menambahkan tanda kutip di sekitar hasil akhir.\n\n---\n\n### **Contoh** \n\n**Input:**\n\n```\nDeskripsi Video: di kamarnya sedang bercerita santai kenapa dia suka produk ini  \nTipe Produk: dompet  \nNama Produk: Super Wallet\n```\n\n**Output:**\n\n \"Pria asia muda bergaya idol korea sedang berbicara tentang dompet yang terlihat pada gambar terlampir, sambil menceritakan bagaimana dompet itu jadi favorit barunya karena simpel dan mudah dibawa. Gaya UGC di dalam kamar, tampil santai dan jujur. Pastikan dia tidak berbicara lebih dari 20 detik.\"\n\n\nProgram di Node Code\n\nconst getGoogleDriveUrl = (url) => {\n  const match = url.match(/\\/d\\/([a-zA-Z0-9_-]+)/);\n  const fileId = match[1];\n  const directLink = `https://drive.google.com/uc?export=view&id=${fileId}`;\n  return directLink;\n}\n\nfor (const item of $input.all()) {\n  item.json.gambar_produk_direct = getGoogleDriveUrl(item.json.gambar_produk);\n}\n\nreturn $input.all();"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        112,
+        0
+      ],
+      "id": "88b64527-308c-4d2b-9b33-a4dd5d65b166",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
+      "typeVersion": 1,
+      "position": [
+        112,
+        160
+      ],
+      "id": "c4ba39cf-9882-4645-a57a-86aba26da47e",
+      "name": "DeepSeek Chat Model",
+      "credentials": {
+        "deepSeekApi": {
+          "id": "kw5tzAweB3kG2lr4",
+          "name": "DeepSeek account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -64,
+        0
+      ],
+      "id": "80209401-29d5-4e9c-ac2a-7141bb57301d",
+      "name": "Telegram Trigger",
+      "webhookId": "7bfa6a82-70ec-472d-a137-5425fd7aee7a",
+      "credentials": {
+        "telegramApi": {
+          "id": "0d9YyKh8h2sIN7cQ",
+          "name": "Asisten RS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $('Telegram Trigger').item.json.message.photo[1].file_id }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "60460013-1047-4e1f-8731-703421a5a76a",
+      "name": "Get a file",
+      "webhookId": "6d2c1f77-093c-40c2-b789-6593dcf821c2",
+      "credentials": {
+        "telegramApi": {
+          "id": "0d9YyKh8h2sIN7cQ",
+          "name": "Asisten RS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputDataFieldName": "=data",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1DnlGeotLUEU7KI7lswXMRUohW6N--kNN",
+          "mode": "list",
+          "cachedResultName": "JL COFFE",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1DnlGeotLUEU7KI7lswXMRUohW6N--kNN"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        592,
+        0
+      ],
+      "id": "96bf23b6-79f6-40b0-bad0-5ee195fb1e34",
+      "name": "Upload file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "s7coZm8efqGWDgWp",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "share",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "permissionsUi": {
+          "permissionsValues": {
+            "role": "writer",
+            "type": "anyone",
+            "allowFileDiscovery": true
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        768,
+        0
+      ],
+      "id": "7cde26de-a55e-4967-b215-29e4ff4db028",
+      "name": "Share file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "s7coZm8efqGWDgWp",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 60
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1136,
+        0
+      ],
+      "id": "8216c1be-6a5b-492b-b548-c83459db1461",
+      "name": "Wait",
+      "webhookId": "0bad170e-fac5-424f-a8f0-c84afce92bc9"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "37404ebb-16e7-4853-a9a4-57c6a9ce12cd",
+              "leftValue": "={{ $json.msg }}",
+              "rightValue": "success",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "075f8a5c-f8ae-4695-9fc2-433d2a60ba21",
+              "leftValue": "={{ $json.data.state }}",
+              "rightValue": "success",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1408,
+        240
+      ],
+      "id": "139fee98-7889-4950-b6dd-44985e4ab968",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "=berhasil {{ $json.data.resultJson }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1632,
+        224
+      ],
+      "id": "4a1f373e-aaed-4b0a-905d-2becd5d892fc",
+      "name": "Send a text message",
+      "webhookId": "46ae71de-3bb1-49c5-ad63-c42f88bc24ae",
+      "credentials": {
+        "telegramApi": {
+          "id": "0d9YyKh8h2sIN7cQ",
+          "name": "Asisten RS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        832,
+        1472
+      ],
+      "id": "fd70e324-4292-41f4-9a85-65e55febe37d",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "s7coZm8efqGWDgWp",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.kie.ai/api/v1/jobs/createTask",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer 99dd06f375cc10dd0e2fac10f2b147c2"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"sora-2-image-to-video-stable\",\n  \"callBackUrl\": \"https://your-domain.com/api/callback\",\n  \"input\": {\n    \"prompt\": \"{{ $('AI Agent').item.json.output }}\",\n    \"image_urls\": [\n      \"{{ $('Upload file').item.json.webContentLink }}\"\n    ],\n    \"aspect_ratio\": \"landscape\",\n    \"n_frames\": \"10\",\n    \"upload_method\": \"s3\"\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1024,
+        1472
+      ],
+      "id": "6261891d-85e6-4028-aaf5-abc183ed7c1f",
+      "name": "KLING"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.kie.ai/api/v1/jobs/createTask",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"sora-2-image-to-video\",\n  \"callBackUrl\": \"https://your-domain.com/api/callback\",\n  \"input\": {\n    \"prompt\": {{ JSON.stringify($('AI Agent').item.json.output) }},\n    \"image_urls\": [\n      {{ JSON.stringify($('Upload file').item.json.webContentLink) }}\n    ],\n    \"aspect_ratio\": \"portrait\",\n    \"n_frames\": \"15\",\n    \"remove_watermark\": true\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        944,
+        1552
+      ],
+      "id": "c29bc0c8-7c25-4092-a6cf-b7bc2cfdc57e",
+      "name": "SORA",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "4VBxfGaVhvaZYjfU",
+          "name": "Pay Key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://api.kie.ai/api/v1/jobs/recordInfo",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "taskId",
+              "value": "={{ $json.data.taskId }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1376,
+        0
+      ],
+      "id": "ef5df8df-54c7-446a-b3dc-c97ceef01853",
+      "name": "get video",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "4VBxfGaVhvaZYjfU",
+          "name": "Pay Key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.kie.ai/api/v1/jobs/createTask",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer 99dd06f375cc10dd0e2fac10f2b147c2"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"grok-imagine/image-to-video\",\n  \"callBackUrl\": \"https://your-domain.com/api/callback\",\n  \"input\": {\n    \"task_id\": \"task_grok_12345678\",\n    \"image_urls\": [\n      \"{{ $('Upload file').item.json.webContentLink }}\"\n    ],\n    \"prompt\": \"{{ $('AI Agent').item.json.output }}\",\n    \"mode\": \"normal\",\n    \"duration\": \"10\",\n    \"resolution\": \"720p\",\n    \"aspect_ratio\": \"9:16\"\n  }\n}",
+        "options": {
+          "redirect": {
+            "redirect": {}
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        944,
+        0
+      ],
+      "id": "85c64bc5-8c9b-45dc-a375-dba4b7c6cb4b",
+      "name": "Grok-Imagine"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "DeepSeek Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Get a file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a file": {
+      "main": [
+        [
+          {
+            "node": "Upload file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload file": {
+      "main": [
+        [
+          {
+            "node": "Share file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Share file": {
+      "main": [
+        [
+          {
+            "node": "Grok-Imagine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "get video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        []
+      ]
+    },
+    "SORA": {
+      "main": [
+        []
+      ]
+    },
+    "get video": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Grok-Imagine": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "4e24328f-861e-46b4-ba2f-7d57c3a3f920",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ab5b13be8a1e190530cbb82d23128469ad9eec00758c9b498872392944dcdd64"
+  },
+  "id": "MlNqfmT47aXP4HqQpc-aN",
+  "tags": []
+}
